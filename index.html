@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THC Drink Onset Time Estimator</title>
+<style>
+body {
+margin: 0;
+padding: 20px;
+font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+background: #F8F6F2;
+color: #4A5D53;
+}
+
+.container {
+max-width: 600px;
+margin: 0 auto;
+background: #1B3A2F;
+border: 3px solid #1B3A2F;
+border-radius: 20px;
+padding: 30px;
+box-shadow: 0 4px 16px rgba(27, 58, 47, 0.3);
+position: relative;
+}
+
+.container::before {
+content: '';
+position: absolute;
+top: 0;
+left: 0;
+right: 0;
+height: 6px;
+background: #0f2318;
+border-radius: 17px 17px 0 0;
+}
+
+h1 {
+font-family: 'Playfair Display', Georgia, serif;
+color: #F8F6F2;
+font-size: 28px;
+margin: 0 0 10px 0;
+text-align: center;
+font-weight: 700;
+}
+
+.subtitle {
+color: #F8F6F2;
+text-align: center;
+font-size: 14px;
+margin-bottom: 30px;
+opacity: 0.8;
+}
+
+.question-group {
+background: #F8F6F2;
+padding: 20px;
+border-radius: 14px;
+margin-bottom: 20px;
+border: 2px solid rgba(248, 246, 242, 0.3);
+}
+
+.question-label {
+font-weight: 600;
+color: #1B3A2F;
+margin-bottom: 12px;
+display: block;
+font-size: 16px;
+}
+
+.options {
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+
+.option-button {
+background: #FFFFFF;
+border: 2px solid #1B3A2F;
+border-radius: 12px;
+padding: 14px 18px;
+cursor: pointer;
+transition: all 0.2s ease;
+font-family: 'DM Sans', sans-serif;
+font-size: 15px;
+color: #1B3A2F;
+text-align: left;
+display: flex;
+align-items: center;
+justify-content: space-between;
+opacity: 0.8;
+}
+
+.option-button:hover {
+border-color: #1B3A2F;
+background: #F8F6F2;
+opacity: 1;
+transform: translateY(-1px);
+box-shadow: 0 2px 8px rgba(27, 58, 47, 0.15);
+}
+
+.option-button.selected {
+background: #1B3A2F;
+color: #F8F6F2;
+border-color: #0f2318;
+opacity: 1;
+transform: translateY(0);
+}
+
+.option-button .emoji {
+font-size: 20px;
+margin-right: 10px;
+}
+
+.calculate-button {
+background: #F8F6F2;
+color: #1B3A2F;
+border: 2px solid #F8F6F2;
+border-radius: 12px;
+padding: 16px 32px;
+font-size: 16px;
+font-weight: 600;
+cursor: pointer;
+width: 100%;
+margin-top: 10px;
+transition: all 0.2s ease;
+font-family: 'DM Sans', sans-serif;
+}
+
+.calculate-button:hover {
+background: #FFFFFF;
+color: #1B3A2F;
+border-color: #FFFFFF;
+transform: translateY(-1px);
+box-shadow: 0 4px 12px rgba(248, 246, 242, 0.3);
+}
+
+.calculate-button:disabled {
+background: rgba(248, 246, 242, 0.3);
+color: rgba(27, 58, 47, 0.4);
+border-color: rgba(248, 246, 242, 0.3);
+cursor: not-allowed;
+transform: none;
+}
+
+.results {
+background: linear-gradient(135deg, #0f2318 0%, #1B3A2F 50%, #2d5c4a 100%);
+padding: 30px;
+border-radius: 14px;
+margin-top: 20px;
+color: #FFFFFF;
+text-align: center;
+display: none;
+border: 2px solid rgba(248, 246, 242, 0.2);
+}
+
+.results.show {
+display: block;
+animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+from {
+opacity: 0;
+transform: translateY(-10px);
+}
+to {
+opacity: 1;
+transform: translateY(0);
+}
+}
+
+.results-title {
+font-size: 18px;
+font-weight: 600;
+margin-bottom: 15px;
+}
+
+.timeline {
+display: flex;
+justify-content: space-around;
+margin: 25px 0;
+position: relative;
+}
+
+.timeline::before {
+content: '';
+position: absolute;
+top: 50%;
+left: 10%;
+right: 10%;
+height: 2px;
+background: rgba(255, 255, 255, 0.3);
+z-index: 0;
+}
+
+.timeline-item {
+flex: 1;
+text-align: center;
+position: relative;
+z-index: 1;
+}
+
+.timeline-dot {
+width: 50px;
+height: 50px;
+background: #F8F6F2;
+border: 3px solid #F8F6F2;
+border-radius: 50%;
+margin: 0 auto 10px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 24px;
+box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+}
+
+.timeline-label {
+font-size: 12px;
+font-weight: 600;
+margin-bottom: 4px;
+color: #F8F6F2;
+}
+
+.timeline-time {
+font-size: 14px;
+font-weight: 700;
+color: #FFFFFF;
+}
+
+.intensity-bar {
+background: rgba(255, 255, 255, 0.2);
+height: 8px;
+border-radius: 4px;
+margin: 20px 0;
+position: relative;
+overflow: hidden;
+}
+
+.intensity-fill {
+background: linear-gradient(90deg, #D4A04A 0%, #C2553A 50%, #A63030 100%);
+height: 100%;
+border-radius: 4px;
+transition: width 0.6s ease;
+}
+
+.disclaimer {
+font-size: 11px;
+margin-top: 15px;
+opacity: 0.8;
+line-height: 1.4;
+}
+
+.reset-button {
+background: transparent;
+color: #F8F6F2;
+border: 2px solid #F8F6F2;
+border-radius: 8px;
+padding: 10px 20px;
+font-size: 14px;
+cursor: pointer;
+margin-top: 15px;
+transition: all 0.2s ease;
+font-family: 'DM Sans', sans-serif;
+font-weight: 600;
+}
+
+.reset-button:hover {
+background: #F8F6F2;
+color: #1B3A2F;
+border-color: #F8F6F2;
+}
+
+@media (max-width: 480px) {
+.container {
+padding: 20px;
+}
+h1 {
+font-size: 24px;
+}
+.timeline {
+flex-direction: column;
+gap: 15px;
+}
+.timeline::before {
+display: none;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>THC Drink Onset Estimator</h1>
+<div class="subtitle">Find out when you'll feel effects based on your conditions</div>
+
+<div class="question-group">
+<label class="question-label">What's your stomach situation?</label>
+<div class="options">
+<button class="option-button" data-question="stomach" data-value="empty">
+<span><span class="emoji">🍽️</span>Empty stomach</span>
+</button>
+<button class="option-button" data-question="stomach" data-value="light">
+<span><span class="emoji">🥙</span>Light snack (1-2 hrs ago)</span>
+</button>
+<button class="option-button" data-question="stomach" data-value="full">
+<span><span class="emoji">🍕</span>Full meal (recent)</span>
+</button>
+</div>
+</div>
+
+<div class="question-group">
+<label class="question-label">How fast will you drink it?</label>
+<div class="options">
+<button class="option-button" data-question="speed" data-value="fast">
+<span><span class="emoji">⚡</span>Quick (5-10 minutes)</span>
+</button>
+<button class="option-button" data-question="speed" data-value="moderate">
+<span><span class="emoji">🚶</span>Moderate (15-20 minutes)</span>
+</button>
+<button class="option-button" data-question="speed" data-value="slow">
+<span><span class="emoji">🐌</span>Slow sipping (30+ minutes)</span>
+</button>
+</div>
+</div>
+
+<div class="question-group">
+<label class="question-label">Is it carbonated?</label>
+<div class="options">
+<button class="option-button" data-question="carbonation" data-value="yes">
+<span><span class="emoji">🫧</span>Yes, carbonated</span>
+</button>
+<button class="option-button" data-question="carbonation" data-value="no">
+<span><span class="emoji">🥤</span>No, flat/still</span>
+</button>
+</div>
+</div>
+
+<button class="calculate-button" id="calculateBtn" disabled>Calculate My Timeline</button>
+
+<div class="results" id="results">
+<div class="results-title">Your Personalized Timeline</div>
+<div class="timeline">
+<div class="timeline-item">
+<div class="timeline-dot">🌱</div>
+<div class="timeline-label">First Effects</div>
+<div class="timeline-time" id="firstEffect"></div>
+</div>
+<div class="timeline-item">
+<div class="timeline-dot">🚀</div>
+<div class="timeline-label">Peak</div>
+<div class="timeline-time" id="peak"></div>
+</div>
+<div class="timeline-item">
+<div class="timeline-dot">✨</div>
+<div class="timeline-label">Duration</div>
+<div class="timeline-time" id="duration"></div>
+</div>
+</div>
+<div style="margin-top: 20px; font-size: 14px;">
+<strong>Pro tip:</strong> <span id="proTip"></span>
+</div>
+<div class="disclaimer">
+This is an estimate based on typical experiences. Individual results vary based on metabolism, tolerance, and other factors. Always start low and go slow.
+</div>
+<button class="reset-button" id="resetBtn">Try Different Conditions</button>
+</div>
+</div>
+
+<script>
+// State management
+let selections = {
+stomach: null,
+speed: null,
+carbonation: null
+};
+
+// Get all option buttons
+const optionButtons = document.querySelectorAll('.option-button');
+const calculateBtn = document.getElementById('calculateBtn');
+const results = document.getElementById('results');
+const resetBtn = document.getElementById('resetBtn');
+
+// Handle option selection
+optionButtons.forEach(button => {
+button.addEventListener('click', function() {
+const question = this.dataset.question;
+const value = this.dataset.value;
+
+// Remove selected class from siblings
+document.querySelectorAll(`[data-question="${question}"]`).forEach(btn => {
+btn.classList.remove('selected');
+});
+
+// Add selected class to clicked button
+this.classList.add('selected');
+
+// Update state
+selections[question] = value;
+
+// Enable calculate button if all selections made
+if (selections.stomach && selections.speed && selections.carbonation) {
+calculateBtn.disabled = false;
+}
+});
+});
+
+// Calculate timeline
+calculateBtn.addEventListener('click', function() {
+// Base onset times (in minutes)
+let onsetMin = 15;
+let onsetMax = 30;
+
+// Adjust for stomach
+if (selections.stomach === 'empty') {
+onsetMin = 10;
+onsetMax = 20;
+} else if (selections.stomach === 'full') {
+onsetMin = 30;
+onsetMax = 60;
+}
+
+// Adjust for speed
+if (selections.speed === 'fast') {
+onsetMin -= 5;
+onsetMax -= 5;
+} else if (selections.speed === 'slow') {
+onsetMin += 10;
+onsetMax += 15;
+}
+
+// Adjust for carbonation
+if (selections.carbonation === 'yes') {
+onsetMin -= 5;
+onsetMax -= 5;
+}
+
+// Ensure minimums
+onsetMin = Math.max(5, onsetMin);
+onsetMax = Math.max(15, onsetMax);
+
+// Peak is typically 45-90 minutes
+const peakMin = onsetMin + 30;
+const peakMax = onsetMax + 60;
+
+// Duration is typically 2-4 hours
+const durationMin = 2;
+const durationMax = 4;
+
+// Update display
+document.getElementById('firstEffect').textContent = `${onsetMin}-${onsetMax} min`;
+document.getElementById('peak').textContent = `${peakMin}-${peakMax} min`;
+document.getElementById('duration').textContent = `${durationMin}-${durationMax} hrs`;
+
+// Generate pro tip
+let proTip = '';
+if (selections.stomach === 'empty' && selections.speed === 'fast') {
+proTip = 'Your conditions favor fast onset. Wait 45 minutes before considering a second serving.';
+} else if (selections.stomach === 'full') {
+proTip = 'Give it time to work. Be patient and avoid re-drinking too soon.';
+} else if (selections.speed === 'slow') {
+proTip = 'Sipping slowly spreads the effects. Try drinking faster next time for a more defined onset.';
+} else {
+proTip = 'These conditions give you balanced, predictable timing. Start with 5mg if new to THC drinks.';
+}
+document.getElementById('proTip').textContent = proTip;
+
+// Show results
+results.classList.add('show');
+
+// Scroll to results on mobile
+setTimeout(() => {
+results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}, 100);
+
+// Send new height to parent
+sendHeight();
+});
+
+// Reset button
+resetBtn.addEventListener('click', function() {
+// Reset selections
+selections = {
+stomach: null,
+speed: null,
+carbonation: null
+};
+
+// Remove selected class from all buttons
+optionButtons.forEach(btn => btn.classList.remove('selected'));
+
+// Disable calculate button
+calculateBtn.disabled = true;
+
+// Hide results
+results.classList.remove('show');
+
+// Scroll to top
+window.scrollTo({ top: 0, behavior: 'smooth' });
+
+// Send new height to parent
+setTimeout(sendHeight, 300);
+});
+
+// Auto-resize iframe functionality
+function sendHeight() {
+const height = document.documentElement.scrollHeight;
+window.parent.postMessage({
+type: 'resize',
+height: height
+}, '*');
+}
+
+// Send initial height and on window resize
+window.addEventListener('load', sendHeight);
+window.addEventListener('resize', sendHeight);
+
+// Send height when results are shown
+const observer = new MutationObserver(sendHeight);
+observer.observe(results, { attributes: true, attributeFilter: ['class'] });
+</script>
+
+</body>
+</html>
